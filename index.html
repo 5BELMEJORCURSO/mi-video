@@ -16,7 +16,6 @@
             color: white;
             user-select: none;
         }
-        /* Toda la pantalla actúa como detonante */
         #trampa {
             position: fixed;
             top: 0;
@@ -51,14 +50,13 @@
 </head>
 <body>
 
-    <!-- Pantalla falsa que cubre todo -->
     <div id="trampa">
         <div class="icono-play">▶</div>
         <p>Toca la pantalla para reproducir</p>
     </div>
 
-    <!-- Reemplaza con tu video -->
-    <video id="mi-video" src="tu-video.mp4" playsinline preload="auto"></video>
+    <!-- Corregido a video.mp4 y con loop activado -->
+    <video id="mi-video" src="video.mp4" loop playsinline preload="auto"></video>
 
     <script>
         const trampa = document.getElementById('trampa');
@@ -97,23 +95,25 @@
             }, TIEMPO_BLOQUEO);
         }
 
-        // Se activa al tocar o deslizar cualquier parte de la pantalla
+        // Refuerza el bucle por si el navegador ignora "loop"
+        video.addEventListener('ended', () => {
+            video.currentTime = 0;
+            video.play();
+        });
+
         trampa.addEventListener('click', activarBloqueo);
         trampa.addEventListener('touchstart', activarBloqueo);
 
-        // Si salen de pantalla completa y vuelven a tocar, se reactiva
         document.addEventListener('touchstart', () => {
             if (bloqueado && !document.fullscreenElement) {
                 document.documentElement.requestFullscreen().catch(() => {});
             }
         });
 
-        // Evitar pausa
         video.addEventListener('pause', () => {
             if (bloqueado) video.play();
         });
 
-        // Aviso al intentar cerrar pestaña
         window.addEventListener('beforeunload', (e) => {
             if (bloqueado) {
                 e.preventDefault();
