@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cargando video...</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000;
+            overflow: hidden;
+            font-family: sans-serif;
+            color: white;
+            user-select: none;
+        }
+        /* Toda la pantalla actúa como detonante */
+        #trampa {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            background-color: #000;
+            text-align: center;
+        }
+        .icono-play {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            margin-bottom: 15px;
+        }
+        video {
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pantalla falsa que cubre todo -->
+    <div id="trampa">
+        <div class="icono-play">▶</div>
+        <p>Toca la pantalla para reproducir</p>
+    </div>
+
+    <!-- Reemplaza con tu video -->
+    <video id="mi-video" src="tu-video.mp4" playsinline preload="auto"></video>
+
+    <script>
+        const trampa = document.getElementById('trampa');
+        const video = document.getElementById('mi-video');
+        let bloqueado = false;
+        const TIEMPO_BLOQUEO = 5 * 60 * 1000; // 5 minutos
+
+        function activarBloqueo() {
+            if (bloqueado) return;
+            bloqueado = true;
+            trampa.style.display = 'none';
+
+            // 1. Pantalla completa
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {});
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            }
+
+            // 2. Reproducir video con sonido
+            video.play();
+
+            // 3. Bloquear botón "Atrás" del celular
+            history.pushState(null, null, location.href);
+            window.onpopstate = function () {
+                if (bloqueado) {
+                    history.go(1);
+                }
+            };
+
+            // 4. Liberar después de 5 minutos
+            setTimeout(() => {
+                bloqueado = false;
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            }, TIEMPO_BLOQUEO);
+        }
+
+        // Se activa al tocar o deslizar cualquier parte de la pantalla
+        trampa.addEventListener('click', activarBloqueo);
+        trampa.addEventListener('touchstart', activarBloqueo);
+
+        // Si salen de pantalla completa y vuelven a tocar, se reactiva
+        document.addEventListener('touchstart', () => {
+            if (bloqueado && !document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        });
+
+        // Evitar pausa
+        video.addEventListener('pause', () => {
+            if (bloqueado) video.play();
+        });
+
+        // Aviso al intentar cerrar pestaña
+        window.addEventListener('beforeunload', (e) => {
+            if (bloqueado) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    </script>
+</body>
+</html>
